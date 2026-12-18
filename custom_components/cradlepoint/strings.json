@@ -1,0 +1,298 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a Cradlepoint router",
+        "description": "Uses the router's local NetCloud OS REST API (same API as the web UI). Add one entry per router.",
+        "data": {
+          "host": "Host / IP",
+          "username": "Admin username",
+          "password": "Admin password",
+          "name": "Name (optional)",
+          "port": "Port (0 = default 443/80)",
+          "use_https": "Use HTTPS",
+          "verify_ssl": "Verify SSL certificate",
+          "demo_mode": "Demo mode (simulated router, no hardware)",
+          "demo_model": "Demo model"
+        }
+      },
+      "reconfigure": {
+        "title": "Edit router connection / credentials",
+        "data": {
+          "host": "Host / IP",
+          "username": "Admin username",
+          "password": "Admin password",
+          "port": "Port (0 = default)",
+          "use_https": "Use HTTPS",
+          "verify_ssl": "Verify SSL certificate"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate {host}",
+        "description": "The router rejected the stored credentials.",
+        "data": {
+          "username": "Admin username",
+          "password": "Admin password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect to the router.",
+      "invalid_auth": "Invalid username or password.",
+      "not_cradlepoint": "The device answered but does not look like a Cradlepoint NCOS API.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This router is already configured.",
+      "reconfigure_successful": "Router updated.",
+      "reauth_successful": "Re-authenticated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Cradlepoint options",
+        "data": {
+          "scan_interval": "Polling interval (seconds)",
+          "timeout": "Request timeout (seconds)"
+        }
+      }
+    }
+  },
+  "services": {
+    "reboot": {
+      "name": "Reboot router",
+      "description": "Reboot a Cradlepoint router.",
+      "fields": {
+        "device_id": {
+          "name": "Router device",
+          "description": "Router device (optional if only one router)"
+        }
+      }
+    },
+    "set_port": {
+      "name": "Set port",
+      "description": "Enable or disable an Ethernet port.",
+      "fields": {
+        "device_id": {
+          "name": "Router device",
+          "description": "Router device (optional if only one router)"
+        },
+        "port": {
+          "name": "Port number",
+          "description": "Port number"
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "Enabled"
+        }
+      }
+    },
+    "set_wifi": {
+      "name": "Set WiFi",
+      "description": "Toggle all WiFi (no radio), a radio (radio only), or edit an SSID (radio + bss): enable, rename, change password, hide.",
+      "fields": {
+        "device_id": {
+          "name": "Router device",
+          "description": "Router device (optional if only one router)"
+        },
+        "radio": {
+          "name": "Radio index",
+          "description": "Radio index (0 = 2.4 GHz, 1 = 5 GHz)"
+        },
+        "bss": {
+          "name": "SSID index on the radio",
+          "description": "SSID index on the radio"
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "Enabled"
+        },
+        "ssid": {
+          "name": "New SSID name",
+          "description": "New SSID name"
+        },
+        "password": {
+          "name": "New WPA password",
+          "description": "New WPA password (8-63)"
+        },
+        "hidden": {
+          "name": "Hide SSID",
+          "description": "Hide SSID"
+        }
+      }
+    },
+    "set_wan": {
+      "name": "Set WAN",
+      "description": "Enable or disable a WAN device's profile (e.g. ethernet-wan, mdm-xxxx).",
+      "fields": {
+        "device_id": {
+          "name": "Router device",
+          "description": "Router device (optional if only one router)"
+        },
+        "wan": {
+          "name": "WAN device id",
+          "description": "WAN device id"
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "Enabled"
+        }
+      }
+    },
+    "set_vlan": {
+      "name": "Create / update VLAN",
+      "description": "Create a VLAN or update name, mode and port membership.",
+      "fields": {
+        "device_id": {
+          "name": "Router device",
+          "description": "Router device (optional if only one router)"
+        },
+        "vid": {
+          "name": "VLAN ID",
+          "description": "VLAN ID"
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name"
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "Mode"
+        },
+        "tagged_ports": {
+          "name": "Tagged ports",
+          "description": "Tagged ports (list)"
+        },
+        "untagged_ports": {
+          "name": "Untagged ports",
+          "description": "Untagged ports (list)"
+        }
+      }
+    },
+    "delete_vlan": {
+      "name": "Delete VLAN",
+      "description": "Delete a VLAN by VID (the WAN VLAN is protected).",
+      "fields": {
+        "device_id": {
+          "name": "Router device",
+          "description": "Router device (optional if only one router)"
+        },
+        "vid": {
+          "name": "VLAN ID",
+          "description": "VLAN ID"
+        }
+      }
+    },
+    "set_network_schedule": {
+      "name": "Set network schedule",
+      "description": "Enable/disable a LAN network's schedule and set the days and hours it is available.",
+      "fields": {
+        "device_id": {
+          "name": "Router device",
+          "description": "Router device (optional if only one router)"
+        },
+        "network": {
+          "name": "LAN network name or id",
+          "description": "LAN network name or id"
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "Enabled"
+        },
+        "days": {
+          "name": "Days",
+          "description": "Days"
+        },
+        "start_hour": {
+          "name": "Start hour",
+          "description": "Start hour"
+        },
+        "end_hour": {
+          "name": "End hour",
+          "description": "End hour (exclusive; may wrap midnight)"
+        }
+      }
+    },
+    "set_reboot_schedule": {
+      "name": "Set reboot schedule",
+      "description": "Configure the router's automatic reboot schedule.",
+      "fields": {
+        "device_id": {
+          "name": "Router device",
+          "description": "Router device (optional if only one router)"
+        },
+        "frequency": {
+          "name": "Frequency",
+          "description": "Frequency"
+        },
+        "time": {
+          "name": "Time, e.g. 03:00 AM",
+          "description": "Time, e.g. 03:00 AM"
+        },
+        "day_of_week": {
+          "name": "Day of week",
+          "description": "Day of week (0 = Sunday)"
+        },
+        "day_of_month": {
+          "name": "Day of month",
+          "description": "Day of month"
+        }
+      }
+    },
+    "set_firewall_forwarding": {
+      "name": "Set firewall zone forwarding",
+      "description": "Enable or disable a zone-firewall forwarding by id or 'Src Zone → Dst Zone' name.",
+      "fields": {
+        "device_id": {
+          "name": "Router device",
+          "description": "Router device (optional if only one router)"
+        },
+        "forwarding": {
+          "name": "Forwarding id or name",
+          "description": "Forwarding id or name"
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "Enabled"
+        }
+      }
+    },
+    "api_get": {
+      "name": "API get",
+      "description": "Read any NCOS API path (status/…, config/…) and return it as a response.",
+      "fields": {
+        "device_id": {
+          "name": "Router device",
+          "description": "Router device (optional if only one router)"
+        },
+        "path": {
+          "name": "API path",
+          "description": "API path"
+        }
+      }
+    },
+    "api_set": {
+      "name": "API set",
+      "description": "Advanced: PUT/POST/DELETE any NCOS API path.",
+      "fields": {
+        "device_id": {
+          "name": "Router device",
+          "description": "Router device (optional if only one router)"
+        },
+        "path": {
+          "name": "API path",
+          "description": "API path"
+        },
+        "value": {
+          "name": "Value",
+          "description": "Value (JSON)"
+        },
+        "method": {
+          "name": "HTTP method",
+          "description": "HTTP method"
+        }
+      }
+    }
+  }
+}

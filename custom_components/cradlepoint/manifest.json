@@ -1,0 +1,13 @@
+{
+  "domain": "cradlepoint",
+  "name": "Cradlepoint Router",
+  "codeowners": ["@charlieporth"],
+  "config_flow": true,
+  "dependencies": ["http", "frontend"],
+  "documentation": "https://github.com/charlieporth/ha-cradlepoint",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/charlieporth/ha-cradlepoint/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

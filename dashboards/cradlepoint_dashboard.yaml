@@ -1,0 +1,52 @@
+# Cradlepoint dashboard (YAML mode).
+# Every view uses the auto-discovering custom card, so it works with any
+# number of routers and any entity naming. Add `device_id: <id>` to a card to
+# pin it to one router.
+#
+# configuration.yaml:
+#   lovelace:
+#     dashboards:
+#       cradlepoint-dashboard:
+#         mode: yaml
+#         title: Cradlepoint
+#         icon: mdi:router-network
+#         show_in_sidebar: true
+#         filename: dashboards/cradlepoint_dashboard.yaml
+title: Cradlepoint
+views:
+  - title: Overview
+    path: overview
+    icon: mdi:router-network
+    max_columns: 2
+    cards:
+      - type: custom:cradlepoint-card
+        sections: [stats, wan]
+      - type: custom:cradlepoint-card
+        title: Ports
+        sections: [ports]
+  - title: WiFi
+    path: wifi
+    icon: mdi:wifi
+    cards:
+      - type: custom:cradlepoint-card
+        sections: [wifi]
+  - title: Networks
+    path: networks
+    icon: mdi:lan
+    max_columns: 2
+    cards:
+      - type: custom:cradlepoint-card
+        sections: [vlans]
+      - type: custom:cradlepoint-card
+        sections: [networks]
+  - title: Firewall
+    path: firewall
+    icon: mdi:shield-lock
+    cards:
+      - type: custom:cradlepoint-card
+        sections: [firewall]
+  - title: Everything
+    path: all
+    icon: mdi:view-dashboard
+    cards:
+      - type: custom:cradlepoint-card

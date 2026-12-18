@@ -27,6 +27,7 @@ create a card for switchhes
 THis plugin should be able to add more than one switch
 This plugin should work for the cradlepoint e320, e400 and other cradlepoints
 ssh or snmp, web api, or if you find a better way
+make the dashboardd with mobile
 
 
 # Secondary
@@ -36,6 +37,7 @@ pubish git resullts and comments
 
 can you make it so you can edit the creds of the device
 
+make the dashboardd with mobile
 
  can you figure out why those sensors / items are not working on the current ddevice
 

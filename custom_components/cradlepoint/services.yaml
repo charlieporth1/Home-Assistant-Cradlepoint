@@ -1,0 +1,121 @@
+reboot:
+  fields:
+    device_id: &dev
+      selector:
+        device:
+          integration: cradlepoint
+set_port:
+  fields:
+    device_id: *dev
+    port:
+      required: true
+      selector: {number: {min: 0, max: 16, mode: box}}
+    enabled:
+      required: true
+      selector: {boolean: {}}
+set_wifi:
+  fields:
+    device_id: *dev
+    radio:
+      selector: {number: {min: 0, max: 3, mode: box}}
+    bss:
+      selector: {number: {min: 0, max: 15, mode: box}}
+    enabled:
+      selector: {boolean: {}}
+    ssid:
+      selector: {text: {}}
+    password:
+      selector: {text: {type: password}}
+    hidden:
+      selector: {boolean: {}}
+set_wan:
+  fields:
+    device_id: *dev
+    wan:
+      required: true
+      example: mdm-2685f8b5
+      selector: {text: {}}
+    enabled:
+      required: true
+      selector: {boolean: {}}
+set_vlan:
+  fields:
+    device_id: *dev
+    vid:
+      required: true
+      selector: {number: {min: 1, max: 4094, mode: box}}
+    name:
+      selector: {text: {}}
+    mode:
+      selector: {select: {options: [lan, wan, disabled]}}
+    tagged_ports:
+      example: [1, 3]
+      selector: {object: {}}
+    untagged_ports:
+      example: [2]
+      selector: {object: {}}
+delete_vlan:
+  fields:
+    device_id: *dev
+    vid:
+      required: true
+      selector: {number: {min: 1, max: 4094, mode: box}}
+set_network_schedule:
+  fields:
+    device_id: *dev
+    network:
+      required: true
+      example: Primary LAN
+      selector: {text: {}}
+    enabled:
+      selector: {boolean: {}}
+    days:
+      selector:
+        select:
+          multiple: true
+          options: [sunday, monday, tuesday, wednesday, thursday, friday, saturday]
+    start_hour:
+      selector: {number: {min: 0, max: 23}}
+    end_hour:
+      selector: {number: {min: 0, max: 24}}
+set_reboot_schedule:
+  fields:
+    device_id: *dev
+    frequency:
+      required: true
+      selector: {select: {options: [never, daily, weekly, monthly]}}
+    time:
+      example: "03:00 AM"
+      selector: {text: {}}
+    day_of_week:
+      selector: {number: {min: 0, max: 6}}
+    day_of_month:
+      selector: {number: {min: 1, max: 31}}
+set_firewall_forwarding:
+  fields:
+    device_id: *dev
+    forwarding:
+      required: true
+      example: "Guest LAN Zone → WAN Zone"
+      selector: {text: {}}
+    enabled:
+      required: true
+      selector: {boolean: {}}
+api_get:
+  fields:
+    device_id: *dev
+    path:
+      required: true
+      example: status/system/memory
+      selector: {text: {}}
+api_set:
+  fields:
+    device_id: *dev
+    path:
+      required: true
+      example: config/system/system_id
+      selector: {text: {}}
+    value:
+      selector: {object: {}}
+    method:
+      selector: {select: {options: [put, post, delete]}}
