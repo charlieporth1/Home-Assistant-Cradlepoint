@@ -1,0 +1,47 @@
+Can you make a custom plugin for home assistant?
+Make it in this dir.
+I also want you to write a README.md and a AI-Changelog.md in this dir
+you should deploy on max-ubuntu-server to test
+Prompt me for max-ubuntu-servers creds if you don't have them
+max-ubuntu-server is accable via tailscale
+I want you to create a plugin for cradlepoint routers
+I want this plugin to have the abitlity to 
+toggle port
+view ports bandwidth
+view switch settings.
+view total switch bandwidth
+view switch power usage
+view switch cpu, ram and disk ussage
+reboot switch
+view switch stats
+toggle wifi
+toggle wan
+toggle firewall
+manage network secdduale
+manage vlans
+toggle vlans
+toggle indviaual wifi networks
+edit wifi names and passwords
+create a dashboard for switches switch
+create a card for switchhes
+THis plugin should be able to add more than one switch
+This plugin should work for the cradlepoint e320, e400 and other cradlepoints
+ssh or snmp, web api, or if you find a better way
+
+
+# Secondary
+
+
+pubish git resullts and comments  
+
+can you make it so you can edit the creds of the device
+
+
+ can you figure out why those sensors / items are not working on the current ddevice
+
+give this plugin an icon  
+
+publish this plugin to hacs or marketplace 
+
+## 
+# agy   --dangerously-skip-permissions
