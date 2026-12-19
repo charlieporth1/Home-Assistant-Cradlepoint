@@ -194,6 +194,13 @@ class CradlepointApi:
 # Demo / simulator
 # ======================================================================
 
+def _demo_vlan_device(uid: str) -> dict[str, Any]:
+    return {"info": {"uid": uid, "type": "ethernet", "iface": f"{uid}1"},
+            "stats": {"in": 0, "out": 0, "ipackets": 0, "opackets": 0,
+                      "ierrors": 0, "oerrors": 0, "idrops": 0, "odrops": 0},
+            "status": {"link_state": "up"}}
+
+
 def _demo_tree(model: str, name: str) -> dict[str, Any]:
     nports = {"E400": 6, "E300": 5, "IBR9": 4, "R190": 5}.get(model[:4], 5)
     eth_status = []
@@ -258,7 +265,12 @@ def _demo_tree(model: str, name: str) -> dict[str, Any]:
                 "primary_device": "mdm-demo1234",
             },
             "lan": {"stats": {"bps": 8_000_000, "ibps": 4_000_000, "obps": 4_000_000,
-                              "in": 50_000_000_000, "out": 90_000_000_000}},
+                              "in": 50_000_000_000, "out": 90_000_000_000},
+                    "devices": {"ethernet-lan": _demo_vlan_device("lan"),
+                                "ethernet-guest": _demo_vlan_device("guest")},
+                    "clients": [{"mac": f"aa:bb:cc:00:02:{i:02x}", "ip_address": f"192.168.0.{50 + i}",
+                                 "port": 1, "vlan": 1 if i < 7 else 20} for i in range(10)]
+                               + [{"mac": "aa:bb:cc:00:00:01", "ip_address": "192.168.0.90"}]},
             "wlan": {"state": "On", "radio": [
                 {"band": "2.4 GHz", "channel": 6, "clients": [{"bss": 0, "mac": "aa:bb:cc:00:00:01"}] * 5},
                 {"band": "5 GHz", "channel": 149, "clients": [{"bss": 0, "mac": "aa:bb:cc:00:00:02"}] * 9},
@@ -344,6 +356,19 @@ class DemoCradlepointApi:
             if p["enabled"] and p["link"] == "up":
                 p["incoming"]["bytes"] += int(dt * (1_000_000 + 250_000 * p["port"]))
                 p["outgoing"]["bytes"] += int(dt * (400_000 + 100_000 * p["port"]))
+        # Like NCOS: only active LAN VLANs have an interface with counters
+        devices = st["lan"]["devices"]
+        for vlan in self._tree["config"]["vlan"]:
+            key = f"ethernet-{vlan['uid']}"
+            if vlan["mode"] != "lan":
+                devices.pop(key, None)
+                continue
+            stats = devices.setdefault(key, _demo_vlan_device(vlan["uid"]))["stats"]
+            scale = 1 + vlan["vid"] % 7
+            stats["in"] += int(dt * 150_000 * scale)
+            stats["out"] += int(dt * 600_000 * scale)
+            stats["ipackets"] += int(dt * 200 * scale)
+            stats["opackets"] += int(dt * 500 * scale)
         st["system"]["uptime"] = 3600.0 + (now - self._t0)
         st["system"]["cpu"]["user"] = 0.05 + (int(now) % 20) / 100
         for dev in st["wan"]["devices"].values():

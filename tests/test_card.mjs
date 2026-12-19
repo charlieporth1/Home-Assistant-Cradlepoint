@@ -36,6 +36,11 @@ else {
     mk("switch.r1_ssid_0_0", "on", { cp_role: "ssid", cp_key: "0_0", ssid: "Home <&>", band: "2.4 GHz", security: "wpa2psk" }),
     mk("text.r1_ssid_0_0_name", "Home", { cp_role: "ssid_name", cp_key: "0_0" }),
     mk("switch.r1_vlan_3", "on", { cp_role: "vlan", cp_key: 3, name: "lan", vid: 3, mode: "lan", ports: [{ port: 1, mode: "tagged" }] }),
+    mk("sensor.r1_vlan_3_rx", "12.5", { cp_role: "vlan_rx", cp_key: 3 }),
+    mk("sensor.r1_vlan_3_rx_data", "24.45", { cp_role: "vlan_rx_data", cp_key: 3, unit_of_measurement: "GB" }),
+    mk("sensor.r1_vlan_3_tx", "unavailable", { cp_role: "vlan_tx", cp_key: 3 }),
+    mk("sensor.r1_vlan_3_clients", "26", { cp_role: "vlan_clients", cp_key: 3 }),
+    mk("switch.r1_vlan_300", "off", { cp_role: "vlan", cp_key: 300, name: "bk-lan", vid: 300, mode: "disabled", ports: [] }),
     mk("switch.r2_port_1", "off", { cp_role: "port", cp_key: 1, label: "Ethernet 1", link: "down" }),
   ];
 }
@@ -57,6 +62,11 @@ assert.ok(html.includes('class="tabs"'), "router tabs for multiple routers");
 assert.ok(html.includes("Ports") && html.includes('class="port'), "port grid");
 assert.ok(!html.includes("<&>"), "ssid escaped");
 for (const sec of ["WiFi", "VLANs"]) assert.ok(html.includes(sec), `section ${sec}`);
+assert.ok(!/undefined|NaN/.test(html), "no undefined/NaN");
+if (!process.argv[2]) {
+  assert.ok(html.includes("RX 12.5 Mb/s") && /24\.[45] GB/.test(html) && html.includes("26 wired clients"), "vlan stats");
+  assert.ok(!html.includes("TX —") && (html.match(/class="vl"/g) || []).length === 1, "no stats line without data");
+}
 if (process.argv[2]) for (const sec of ["WAN", "Firewall", "Networks", "CPU"]) assert.ok(html.includes(sec), `section ${sec}`);
 
 const pinned = new Card();

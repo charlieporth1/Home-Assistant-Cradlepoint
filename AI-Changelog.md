@@ -4,6 +4,37 @@ All notable changes and architectural decisions made by the AI assistant for the
 
 ---
 
+## [1.1.0] (2026-12-19)
+
+### Added
+- **Icon:** original artwork (not Cradlepoint's logo) in `brand/icon.png` (256 px) and `brand/icon@2x.png` (512 px), served by HA's local brands support.
+- **Per-VLAN stats:** for each active LAN VLAN, RX/TX rate, RX/TX total data and wired client count.
+  - Source: `status/lan/devices` (the `ethernet` device whose `uid` is the VLAN's) and `status/lan/clients` (`vlan` field). `status/vlan` is empty on NCOS 7.26.41.
+  - Rate sensors also carry packets, errors, drops and the interface name as attributes.
+  - Sensors are added when a VLAN first reports counters, and become unavailable while it is disabled. They are keyed by VLAN ID.
+  - The card's VLAN rows show the stats. The demo router simulates them.
+- **Reconfigure:** now also edits the name, polling interval and timeout, and works for demo routers (name, model, polling).
+
+### Fixed
+- Reconfigure and reauth reloaded the entry twice, and HA 2026.12 reports the cause (an update listener combined with `async_update_reload_and_abort`) as misuse. The listener is gone; options now use `OptionsFlowWithReload`.
+- The reconfigure form sent the stored password to the browser as a default. The field is now blank and masked, and blank means keep.
+- Reconfigure and reauth could silently point an entry at a different router. The MAC is now checked (`wrong_router`).
+- With "Verify SSL" on, a certificate failure fell back to plain HTTP. It now reports a connection error.
+
+### Changed
+- Minimum Home Assistant version is now 2025.8.0 (for `OptionsFlowWithReload`).
+
+### Testing & Deployment
+- `pytest` 6/6; card render test passes with synthetic states and 242 real entity states.
+- Throwaway HA 2026.12.0 container with the real E320-5GB (read-only) and a demo router:
+  - Reconfigure: rename with a blank password, wrong password, unreachable host, self-signed certificate with verify on, out-of-range interval, different router, demo router. Options flow.
+  - VLAN sensors had live values for VLANs 3, 301 and 999. Enabling and disabling a VLAN was tested on the demo router only.
+  - Icon URLs returned 200. No errors from this integration in the log.
+- Production (`max-ubuntu-server`): 1.0.0 was backed up to `<config>/backups_cradlepoint/1.0.0`, then 1.1.0 was deployed and HA restarted. The existing `E320-634` entry loaded and gained 15 VLAN sensors with live values; no Cradlepoint messages in the log.
+- Not verified: the icon, card and Reconfigure dialog in a signed-in browser.
+
+---
+
 ## [1.0.0] (2026-12-18)
 
 ### Added
@@ -72,7 +103,7 @@ All notable changes and architectural decisions made by the AI assistant for the
   - The dashboard is not registered in `configuration.yaml`, matching how the sibling dashboards were left.
 
 ### Not verified
-- **Writes on the real router:** only a no-op `PUT config/ethernet/4/enabled=false` was sent, and the router accepted it. No real toggle, reboot, WAN, firewall or WiFi change was made on live hardware.
+- **Writes on the real router:** one real write was tested. Ethernet port 4 (unused, no cable) was turned on, read back as on, then turned off and read back as off, with the owner's approval. It used the same `PUT config/ethernet/<index>/enabled` form-body write the integration sends, but via curl rather than through HA. No reboot, WAN, firewall, VLAN or WiFi change was made on live hardware.
 - **Models other than the E320-5GB:** tested only through the simulator.
 - **The live card in a signed-in browser:** not viewed.
 

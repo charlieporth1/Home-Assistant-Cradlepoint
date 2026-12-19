@@ -8,7 +8,7 @@
  *   title: <optional>
  *   sections: [stats, ports, wan, wifi, vlans, networks, firewall]   # optional
  */
-const CP_VERSION = "1.0.0";
+const CP_VERSION = "1.1.0";
 const ALL_SECTIONS = ["stats", "ports", "wan", "wifi", "vlans", "networks", "firewall"];
 
 const esc = (s) =>
@@ -253,12 +253,26 @@ class CradlepointCard extends HTMLElement {
 
     let vlans = "";
     if (sec.has("vlans") && many("vlan").length) {
+      const stat = (role, key) => {
+        const e = (ix.many[role] || {})[key];
+        return e && !["unavailable", "unknown"].includes(e.st.state) ? e : null;
+      };
+      const traffic = (label, dir, key) => {
+        const rate = stat(`vlan_${dir}`, key), total = stat(`vlan_${dir}_data`, key);
+        if (!rate && !total) return "";
+        const e = rate || total;
+        const sum = total ? ` <span class="vt">(${fmtNum(total.st.state, 1)} ${esc(total.st.attributes.unit_of_measurement || "")})</span>` : "";
+        return `<span class="vs" data-more="${e.eid}">${label} ${fmtRate(rate ? rate.st.state : undefined)}${sum}</span>`;
+      };
       vlans = `<div class="section"><div class="st">VLANs</div>${many("vlan")
         .sort((a, b) => a.key - b.key)
         .map((v) => {
           const a = v.st.attributes;
           const ports = (a.ports || []).map((p) => `${p.port}${p.mode === "tagged" ? "T" : "U"}`).join(" ") || "no ports";
-          return row(`<span class="vid">${a.vid}</span> ${esc(a.name)}`, `${esc(a.mode)} · ${esc(ports)}`, v);
+          const cl = stat("vlan_clients", v.key);
+          const clients = cl ? `<span class="vs" data-more="${cl.eid}">${fmtNum(cl.st.state, 0)} wired clients</span>` : "";
+          const line = traffic("RX", "rx", v.key) + traffic("TX", "tx", v.key) + clients;
+          return row(`<span class="vid">${a.vid}</span> ${esc(a.name)}`, `${esc(a.mode)} · ${esc(ports)}${line ? `<div class="vl">${line}</div>` : ""}`, v);
         })
         .join("")}</div>`;
     }
@@ -415,6 +429,8 @@ CradlepointCard.styles = `
   .rt { flex:1; min-width:0; } .rs { font-size:.8em; color: var(--secondary-text-color); overflow:hidden; text-overflow:ellipsis; }
   .rt ha-icon { --mdc-icon-size:16px; }
   .dot { width:9px; height:9px; border-radius:50%; } .dot.ok{background:#43a047;} .dot.bad{background:#db4437;}
+  .vl { display:flex; flex-wrap:wrap; gap:2px 12px; margin-top:2px; color: var(--primary-text-color); }
+  .vs { cursor:pointer; white-space:nowrap; } .vt { color: var(--secondary-text-color); }
   .vid { display:inline-block; min-width:34px; font-weight:700; color: var(--primary-color); }
   .tag { font-size:.7em; padding:1px 6px; border-radius:6px; background: var(--divider-color); }
   .indent { padding-left: 14px; color: var(--secondary-text-color); }

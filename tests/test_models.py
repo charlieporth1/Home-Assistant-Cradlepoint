@@ -43,7 +43,7 @@ PATHS = [
     "status/product_info", "status/fw_info", "status/system/cpu", "status/system/memory",
     "status/system/uptime", "status/system/temperature", "status/mount", "status/power_usage",
     "status/ethernet", "status/wan/devices", "status/wan/stats", "status/wan/connection_state",
-    "status/wan/primary_device", "status/lan/stats", "status/wlan", "status/dhcpd/leases",
+    "status/wan/primary_device", "status/lan/stats", "status/lan/devices", "status/lan/clients", "status/wlan", "status/dhcpd/leases",
     "status/firewall/state_timeouts", "config/ethernet", "config/vlan", "config/wan/rules2",
     "config/lan", "config/wlan/radio", "config/firewall/wan_ping", "config/firewall/anti_spoof",
     "config/firewall/drop_invalid_ipv4", "config/firewall/remote_admin", "config/firewall/ssh_admin",
@@ -104,3 +104,46 @@ def test_demo_writes():
 def test_missing_endpoints_tolerated():
     d = models.parse_router({"status/product_info": {"product_name": "IBR200"}}, {}, 0.0)
     assert d.model == "IBR200" and d.ports == {} and d.cpu_percent is None
+
+
+def _vlan_raw(rx, tx, **extra):
+    return {
+        "config/vlan": [{"uid": "lan", "vid": 3, "mode": "lan"}, {"uid": "bk", "vid": 300, "mode": "disabled"},
+                        {"uid": "wan", "vid": 2, "mode": "wan"}],
+        "status/lan/devices": {
+            "wlan-wireless0": {"info": {"uid": "wireless0", "type": "wlan"}, "stats": {"in": 9, "out": 9}},
+            "ethernet-lan": {"info": {"uid": "lan", "type": "ethernet", "iface": "primarylan1"},
+                             "stats": {"in": rx, "out": tx, "ierrors": 1, "oerrors": 2, "idrops": 3, "odrops": 0}}},
+        "status/lan/clients": [{"mac": "a", "vlan": 3}, {"mac": "b", "vlan": 3}, {"mac": "c"}],
+        **extra,
+    }
+
+
+def test_vlan_stats():
+    prev = {}
+    first = models.parse_router(_vlan_raw(1000, 5000), prev, 0.0).vlans
+    assert first["lan"].rx_bytes == 1000 and first["lan"].rx_bps is None
+    v = models.parse_router(_vlan_raw(2000, 10000), prev, 10.0).vlans
+    assert (v["lan"].rx_bps, v["lan"].tx_bps) == (800.0, 4000.0)
+    assert (v["lan"].errors, v["lan"].drops, v["lan"].wired_clients) == (3, 3, 2)
+    assert v["lan"].interface == "primarylan1"
+    assert not v["bk"].has_stats and not v["wan"].has_stats
+    # counter reset (reboot) must not give a negative rate
+    assert models.parse_router(_vlan_raw(5, 5), prev, 20.0).vlans["lan"].rx_bps is None
+    # firmware without the client list
+    assert models.parse_router(_vlan_raw(9, 9, **{"status/lan/clients": None}), {}, 0.0).vlans["lan"].wired_clients is None
+
+
+def test_demo_vlan_enable_disable():
+    demo = api.DemoCradlepointApi("10.0.0.1", "E320-5GB", "Home")
+
+    async def run():
+        before = await _apoll(demo, PATHS)
+        await demo.put("config/vlan/3/mode", "lan")
+        await demo.put("config/vlan/2/mode", "disabled")
+        return before, await _apoll(demo, PATHS)
+
+    before, after = (models.parse_router(r, {}, 0.0).vlans for r in asyncio.run(run()))
+    assert before["guest"].has_stats and not before["iot"].has_stats
+    assert before["lan"].wired_clients == 7
+    assert after["iot"].has_stats and not after["guest"].has_stats

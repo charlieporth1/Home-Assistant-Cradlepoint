@@ -17,14 +17,22 @@
         }
       },
       "reconfigure": {
-        "title": "Edit router connection / credentials",
+        "title": "Reconfigure router",
         "data": {
+          "name": "Name",
           "host": "Host / IP",
           "username": "Admin username",
           "password": "Admin password",
           "port": "Port (0 = default)",
           "use_https": "Use HTTPS",
-          "verify_ssl": "Verify SSL certificate"
+          "verify_ssl": "Verify SSL certificate",
+          "demo_model": "Demo model",
+          "scan_interval": "Polling interval (seconds)",
+          "timeout": "Request timeout (seconds)"
+        },
+        "description": "Change the name, connection, login or polling of this router. The new settings are tested before they are saved.",
+        "data_description": {
+          "password": "Leave blank to keep the current password."
         }
       },
       "reauth_confirm": {
@@ -40,7 +48,8 @@
       "cannot_connect": "Cannot connect to the router.",
       "invalid_auth": "Invalid username or password.",
       "not_cradlepoint": "The device answered but does not look like a Cradlepoint NCOS API.",
-      "unknown": "Unexpected error."
+      "unknown": "Unexpected error.",
+      "wrong_router": "That address belongs to a different router. Add it as a new router instead."
     },
     "abort": {
       "already_configured": "This router is already configured.",

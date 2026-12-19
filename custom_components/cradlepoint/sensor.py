@@ -22,13 +22,13 @@ from homeassistant.const import (
     UnitOfPower,
     UnitOfTemperature,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from .coordinator import CradlepointCoordinator
 from .entity import CradlepointEntity
-from .models import RouterData
+from .models import RouterData, VlanData
 
 
 def _mbps(v: float | None) -> float | None:
@@ -170,6 +170,26 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddE
                 ents.append(WanSignalSensor(coord, uid, key, name, unit, dc))
     async_add_entities(ents)
 
+    # A VLAN only has counters while it is active, so add its sensors when it
+    # first reports some (VLAN created or enabled after setup).
+    known: set[int] = set()
+
+    @callback
+    def _add_vlan_sensors() -> None:
+        new: list[SensorEntity] = []
+        for uid, vlan in coord.data.vlans.items():
+            if vlan.has_stats and vlan.vid not in known:
+                known.add(vlan.vid)
+                new += [cls(coord, uid, direction) for cls in (VlanRateSensor, VlanDataSensor)
+                        for direction in ("rx", "tx")]
+                if vlan.wired_clients is not None:
+                    new.append(VlanClientsSensor(coord, uid))
+        if new:
+            async_add_entities(new)
+
+    _add_vlan_sensors()
+    entry.async_on_unload(coord.async_add_listener(_add_vlan_sensors))
+
 
 class RouterSensor(CradlepointEntity, SensorEntity):
     entity_description: CPSensorDescription
@@ -237,6 +257,79 @@ class PortRateSensor(CradlepointEntity, SensorEntity):
         if not p:
             return {}
         return {"label": p.label, "total_bytes": getattr(p, f"{self._dir}_bytes")}
+
+
+class _VlanSensor(CradlepointEntity, SensorEntity):
+    """Keyed by VLAN ID, so renaming a VLAN on the router keeps its history."""
+
+    def __init__(self, coord: CradlepointCoordinator, uid: str, key: str, label: str) -> None:
+        vid = coord.data.vlans[uid].vid
+        super().__init__(coord, f"vlan_{vid}_{key}", f"VLAN {vid} ({uid}) {label}")
+        self.cp_role = f"vlan_{key}"
+        self.cp_key = vid
+
+    @property
+    def _vlan(self) -> VlanData | None:
+        return next((v for v in self.coordinator.data.vlans.values()
+                     if v.vid == self.cp_key and v.has_stats), None)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._vlan is not None
+
+
+class VlanRateSensor(_VlanSensor):
+    _attr_native_unit_of_measurement = UnitOfDataRate.MEGABITS_PER_SECOND
+    _attr_device_class = SensorDeviceClass.DATA_RATE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 2
+
+    def __init__(self, coord: CradlepointCoordinator, uid: str, direction: str) -> None:
+        super().__init__(coord, uid, direction, direction.upper())
+        self._dir = direction
+        self._attr_icon = "mdi:download" if direction == "rx" else "mdi:upload"
+
+    @property
+    def native_value(self) -> float | None:
+        v = self._vlan
+        return _mbps(getattr(v, f"{self._dir}_bps")) if v else None
+
+    def cp_attrs(self) -> dict[str, Any]:
+        v = self._vlan
+        if not v:
+            return {}
+        return {"name": v.uid, "vid": v.vid, "interface": v.interface,
+                "packets": getattr(v, f"{self._dir}_packets"), "errors": v.errors, "drops": v.drops}
+
+
+class VlanDataSensor(_VlanSensor):
+    _attr_native_unit_of_measurement = UnitOfInformation.BYTES
+    _attr_suggested_unit_of_measurement = UnitOfInformation.GIGABYTES
+    _attr_device_class = SensorDeviceClass.DATA_SIZE
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    _attr_suggested_display_precision = 2
+
+    def __init__(self, coord: CradlepointCoordinator, uid: str, direction: str) -> None:
+        super().__init__(coord, uid, f"{direction}_data", f"{direction.upper()} Data")
+        self._dir = direction
+
+    @property
+    def native_value(self) -> int | None:
+        v = self._vlan
+        return getattr(v, f"{self._dir}_bytes") if v else None
+
+
+class VlanClientsSensor(_VlanSensor):
+    _attr_icon = "mdi:lan-connect"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coord: CradlepointCoordinator, uid: str) -> None:
+        super().__init__(coord, uid, "clients", "Wired Clients")
+
+    @property
+    def native_value(self) -> int | None:
+        v = self._vlan
+        return v.wired_clients if v else None
 
 
 class WanRateSensor(CradlepointEntity, SensorEntity):

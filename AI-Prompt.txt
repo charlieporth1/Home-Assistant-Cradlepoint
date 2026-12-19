@@ -28,6 +28,9 @@ THis plugin should be able to add more than one switch
 This plugin should work for the cradlepoint e320, e400 and other cradlepoints
 ssh or snmp, web api, or if you find a better way
 make the dashboardd with mobile
+can you give this app an icon
+per vlan stats
+allow the user to reconfigure the plugin
 
 
 # Secondary
@@ -45,5 +48,8 @@ give this plugin an icon
 
 publish this plugin to hacs or marketplace 
 
+can you give this app an icon, per vlan stats and allow the user to reconfigure the plugin
+
 ## 
 # agy   --dangerously-skip-permissions
+# claude --resume 6f3a3ad7-04bb-4a45-ae8a-e6ad272c3fea

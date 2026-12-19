@@ -94,10 +94,26 @@ class VlanData:
     vid: int
     mode: str
     ports: list[dict[str, Any]]
+    # Counters of the VLAN's router interface; None when NCOS reports none
+    # (disabled VLANs, the WAN VLAN). rx = received by the router.
+    interface: str | None = None
+    rx_bytes: int | None = None
+    tx_bytes: int | None = None
+    rx_packets: int | None = None
+    tx_packets: int | None = None
+    rx_bps: float | None = None
+    tx_bps: float | None = None
+    errors: int | None = None
+    drops: int | None = None
+    wired_clients: int | None = None
 
     @property
     def enabled(self) -> bool:
         return self.mode != "disabled"
+
+    @property
+    def has_stats(self) -> bool:
+        return self.rx_bytes is not None
 
 
 @dataclass
@@ -405,10 +421,35 @@ def parse_router(raw: dict[str, Any], prev: dict[str, tuple[float, int]], now: f
         d.fw_connection_limit = fst.get("state_entry_limit")
 
     # ---------------------------------------------------------- VLANs
+    # status/lan/devices has one "ethernet" device per active VLAN, with the
+    # VLAN's uid as the device uid.
+    lan_devices = g("status/lan/devices")
+    vlan_devices = {}
+    for dev in (lan_devices.values() if isinstance(lan_devices, dict) else []):
+        info = (dev.get("info") or {}) if isinstance(dev, dict) else {}
+        if info.get("type") == "ethernet":
+            vlan_devices[info.get("uid")] = dev
+    clients = g("status/lan/clients")
     for v in g("config/vlan") or []:
-        if isinstance(v, dict) and "uid" in v:
-            d.vlans[v["uid"]] = VlanData(v["uid"], int(v.get("vid", 0)), v.get("mode", "lan"),
-                                         list(v.get("ports") or []))
+        if not isinstance(v, dict) or "uid" not in v:
+            continue
+        uid = v["uid"]
+        vlan = VlanData(uid, int(v.get("vid", 0)), v.get("mode", "lan"), list(v.get("ports") or []))
+        d.vlans[uid] = vlan
+        dev = vlan_devices.get(uid)
+        if not dev or not vlan.enabled:
+            continue
+        stats = dev.get("stats") or {}
+        vlan.interface = dev["info"].get("iface")
+        vlan.rx_bytes, vlan.tx_bytes = stats.get("in"), stats.get("out")
+        vlan.rx_packets, vlan.tx_packets = stats.get("ipackets"), stats.get("opackets")
+        vlan.rx_bps = _rate(f"vlan_{uid}_rx", vlan.rx_bytes, now, prev)
+        vlan.tx_bps = _rate(f"vlan_{uid}_tx", vlan.tx_bytes, now, prev)
+        vlan.errors = int(stats.get("ierrors") or 0) + int(stats.get("oerrors") or 0)
+        vlan.drops = int(stats.get("idrops") or 0) + int(stats.get("odrops") or 0)
+        if isinstance(clients, list):
+            # Only wired clients carry a VLAN id.
+            vlan.wired_clients = sum(1 for c in clients if isinstance(c, dict) and c.get("vlan") == vlan.vid)
 
     # ----------------------------------------------------------- LANs
     for i, lan in enumerate(g("config/lan") or []):

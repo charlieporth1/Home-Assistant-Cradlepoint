@@ -28,7 +28,7 @@ PLATFORMS: list[Platform] = [
     Platform.TEXT,
 ]
 
-CARD_VERSION = "1.0.0"
+CARD_VERSION = "1.1.0"
 FRONTEND_URL = "/cradlepoint/cradlepoint-card.js"
 
 # Endpoints polled every refresh. Values: (path, required)
@@ -49,6 +49,8 @@ POLL_PATHS: list[tuple[str, bool]] = [
     ("status/wan/connection_state", False),
     ("status/wan/primary_device", False),
     ("status/lan/stats", False),
+    ("status/lan/devices", False),
+    ("status/lan/clients", False),
     ("status/wlan", False),
     ("status/dhcpd/leases", False),
     ("status/firewall/state_timeouts", False),
